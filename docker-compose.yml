@@ -1,0 +1,36 @@
+name: agroresearch
+services:
+  mysql:
+    image: mysql:8.0
+    ports:
+      - "127.0.0.1:3307:3306"
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+  backend:
+    build: ./backend
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__Default: Server=mysql;Database=${MYSQL_DATABASE};User=${MYSQL_USER};Password=${MYSQL_PASSWORD}
+      Jwt__Key: ${JWT_KEY}
+      Demo__Username: ${DEMO_USERNAME}
+      Demo__Password: ${DEMO_PASSWORD}
+      Demo__FullName: ${DEMO_FULLNAME}
+      Esri__ApiKey: ${ESRI_API_KEY:-${VITE_ESRI_API_KEY:-}}
+    ports:
+      - "5000:8080"
+      - "8080:8080"
+volumes:
+  mysql_data:

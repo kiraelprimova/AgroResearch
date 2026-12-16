@@ -1,0 +1,8 @@
+.env
+**/node_modules/
+**/bin/
+**/obj/
+**/dist/
+.vs/
+backups/
+.test-tools/

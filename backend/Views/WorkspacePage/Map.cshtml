@@ -1,0 +1,38 @@
+@model List<Field>
+@{ ViewData["Title"] = "Карта полей"; }
+<link rel="stylesheet" href="~/lib/leaflet/leaflet.css" />
+<link rel="stylesheet" href="~/lib/geoman/leaflet-geoman.css" />
+<header><div><h1>Карта полей</h1><p class="muted">Границы опытных полей</p></div><div class="actions"><button class="secondary" id="show-all" type="button">Показать все поля</button><button id="draw" type="button">Добавить поле</button></div></header>
+@if (TempData["Error"] != null) { <p class="error">@TempData["Error"]</p> }
+<div class="map-wrap">
+    <div id="field-map" class="map" data-esri-key="@ViewBag.EsriApiKey"></div>
+    <div id="map-message" class="map-notice" hidden>Отметьте вершины и замкните полигон. <button class="quiet" type="button" id="cancel-draw">Отмена</button></div>
+    <div id="selected-field" class="map-panel" hidden>
+        <h2 id="selected-name"></h2><p id="selected-info"></p>
+        <p id="selected-description"></p>
+        <div class="actions"><button type="button" id="edit-field">Редактировать</button><a class="button secondary" id="field-details" href="/mvc/fields">Карточка поля</a></div>
+    </div>
+    <form id="field-form" class="map-panel" method="post" action="/mvc/map/save" hidden>
+        @Html.AntiForgeryToken()
+        <h2 id="form-title">Новое поле</h2>
+        <p>Площадь: <span id="field-area">—</span> га</p>
+        <input type="hidden" name="id" />
+        <input type="hidden" name="geometry" />
+        <label>Название<input name="name" maxlength="150" required /></label>
+        <label>Местоположение<input name="location" maxlength="255" required /></label>
+        <label>Тип почвы<input name="soilType" maxlength="100" /></label>
+        <label>Описание<textarea name="description"></textarea></label>
+        <div class="actions"><button>Сохранить</button><button type="button" class="secondary" id="cancel-edit">Отмена</button></div>
+    </form>
+</div>
+<div id="field-data" hidden>
+@foreach (var field in Model)
+{
+    <div data-id="@field.Id" data-name="@field.Name" data-location="@field.Location" data-soil-type="@field.SoilType" data-description="@field.Description" data-area="@field.Area.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-geometry="@field.Geometry"></div>
+}
+</div>
+<script src="~/lib/leaflet/leaflet.js"></script>
+<script src="~/lib/esri/esri-leaflet.js"></script>
+<script src="~/lib/geoman/leaflet-geoman.min.js"></script>
+<script src="~/lib/turf/turf.min.js"></script>
+<script src="~/js/map.js" asp-append-version="true"></script>

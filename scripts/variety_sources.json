@@ -1,0 +1,27 @@
+{
+  "Пшеница": {
+    "source": "https://rosselhoscenter.ru/ob-uchrezhdenii/filialy/uralskiy/sverdlovskaya-oblast/pshenitsa-myagkaya-yarovaya-sorta-lidery-2025-goda-v-sverdlovskoy-oblasti/",
+    "names": ["Ирень", "Злата", "Уралосибирская"],
+    "additional_source": "https://rosselhoscenter.ru/ob-uchrezhdenii/filialy/sibirskiy/omskaya-oblast/semena-otechestvennoy-selektsii-v-prioritete-u-omskikh-agrariev/"
+  },
+  "Ячмень": {
+    "source": "https://molochnoe.ru/resources/files/nauka/sborniki/sbornik_4_2024.pdf#page=54",
+    "names": ["Маргрет", "Надёжный", "Рапид"]
+  },
+  "Овёс": {
+    "source": "https://molochnoe.ru/resources/files/nauka/sborniki/sbornik_4_2024.pdf#page=54",
+    "names": ["Лев", "Яков", "Фристайл"]
+  },
+  "Горох": {
+    "source": "https://rosselhoscenter.ru/ob-uchrezhdenii/filialy/sibirskiy/omskaya-oblast/semena-otechestvennoy-selektsii-v-prioritete-u-omskikh-agrariev/",
+    "names": ["Вельвет", "Ямальский", "Джекпот", "Ямал"]
+  },
+  "Рожь": {
+    "source": "https://rosselhoscenter.ru/ob-uchrezhdenii/filialy/privolzhskiy/respublika-bashkortostan/v-respublike-bashkortostan-sev-ozimykh-kultur-pod-urozhay-2025-goda-proveden-konditsionnymi-semenami/",
+    "names": ["Памяти Кунакбаева", "Чулпан 7", "Чулпан 9"]
+  },
+  "Гречиха": {
+    "source": "https://rosselhoscenter.ru/ob-uchrezhdenii/filialy/sibirskiy/respublika-khakasiya/samye-vostrebovannye-sorta-selkhozkultur-po-obemam-vyseva-v-khakasii-v-2024-godu/",
+    "names": ["Землячка", "Даша", "Жданка"]
+  }
+}

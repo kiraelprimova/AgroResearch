@@ -1,0 +1,54 @@
+@model List<Experiment>
+@{
+    ViewData["Title"] = "Аналитика";
+    decimal Yield(Experiment item) => item.HarvestWeight!.Value / item.HarvestedArea!.Value / 100;
+    var culture = System.Globalization.CultureInfo.InvariantCulture;
+    var varieties = Model.GroupBy(item => new { Crop = item.Variety!.Crop!.Name, Variety = item.Variety.Name })
+        .Select(group => new { group.Key.Crop, group.Key.Variety, Value = group.Average(Yield), Count = group.Count() })
+        .OrderByDescending(item => item.Value).ToList();
+    var years = Model.Where(item => item.EndDate.HasValue).GroupBy(item => item.EndDate!.Value.Year)
+        .Select(group => new { Year = group.Key, Value = group.Average(Yield), Count = group.Count() }).OrderBy(item => item.Year).ToList();
+    var crops = Model.GroupBy(item => item.Variety!.Crop!.Name).Select(group => new { Name = group.Key, Count = group.Count() }).OrderByDescending(item => item.Count).ToList();
+    var best = Model.OrderByDescending(Yield).ThenBy(item => item.Id).FirstOrDefault();
+    var maxVariety = varieties.Count > 0 ? varieties.Max(item => item.Value) : 0;
+    var maxYear = years.Count > 0 ? years.Max(item => item.Value) : 0;
+    var maxCrop = crops.Count > 0 ? crops.Max(item => item.Count) : 0;
+}
+<header class="page-heading"><div><p class="eyebrow">Результаты исследований</p><h1>Аналитика</h1><p class="muted">Показатели завершённых опытов по выбранным условиям</p></div></header>
+<form method="get" action="/mvc/analytics" class="toolbar analytics-filters">
+    <div class="filter-intro"><strong>Отбор данных</strong><span>Выберите, какие опыты сравнить</span></div>
+    <label>Год завершения<select name="year"><option value="">Все годы</option>@foreach (int year in ViewBag.Years) { <option value="@year" selected="@(ViewBag.Year == year)">@year</option> }</select></label>
+    <label>Культура<select name="cropId"><option value="">Все культуры</option>@foreach (Crop crop in ViewBag.Crops) { <option value="@crop.Id" selected="@(ViewBag.CropId == crop.Id)">@crop.Name</option> }</select></label>
+    <label>Поле<select name="fieldId"><option value="">Все поля</option>@foreach (Field field in ViewBag.Fields) { <option value="@field.Id" selected="@(ViewBag.FieldId == field.Id)">@field.Name</option> }</select></label>
+    <div class="filter-actions"><button>Применить</button><a class="text-action" href="/mvc/analytics">Сбросить</a></div>
+</form>
+<div class="analytics-section-title"><div><p class="eyebrow">Обзор</p><h2>Итоги выборки</h2></div><span>Только завершённые опыты</span></div>
+<div class="metrics analytics-metrics">
+    <div><span>Завершено опытов</span><strong>@Model.Count</strong></div>
+    <div><span>Средняя урожайность, ц/га</span><strong>@(Model.Count > 0 ? Model.Average(Yield).ToString("F2") : "—")</strong></div>
+    <div><span>Лучший результат, ц/га</span><strong>@(best != null ? Yield(best).ToString("F2") : "—")</strong>@if (best != null) { <a class="metric-link" href="/mvc/experiments/@best.Id">@best.Name →</a> }</div>
+</div>
+<p class="muted analytics-note">Средняя урожайность — среднее арифметическое результатов выбранных опытов. Все графики и показатели учитывают фильтры.</p>
+@if (Model.Count == 0)
+{
+    <section><p class="empty-note">Нет завершённых опытов по выбранным условиям. Измените фильтры или <a href="/mvc/analytics">сбросьте их</a>.</p></section>
+}
+else
+{
+    <div class="analytics-grid">
+        <section class="dashboard-card analytics-card variety-card"><div class="section-heading"><div><p class="eyebrow">Сравнение сортов</p><h2>Урожайность по сортам</h2><p class="muted">Среднее по опытам сорта, ц/га. Длиннее полоса — выше урожайность.</p></div></div>
+            <div class="bar-list">@foreach (var item in varieties) { <div class="bar-row"><div><span>@item.Crop · @item.Variety</span><strong>@item.Value.ToString("F2")</strong></div><div class="bar-track"><div class="yield-bar" style="width:@((maxVariety > 0 ? 100 * item.Value / maxVariety : 0).ToString("0.##", culture))%"></div></div><small>@item.Count @(item.Count == 1 ? "опыт" : "опытов")</small></div> }</div>
+        </section>
+        <section class="dashboard-card analytics-card year-card"><div class="section-heading"><div><p class="eyebrow">Сравнение сезонов</p><h2>Урожайность по годам</h2><p class="muted">Среднее по опытам, завершённым в каждом году, ц/га</p></div></div>
+            @if (years.Count == 0) { <p class="empty-note">Нет данных с датой завершения.</p> }
+            else { <div class="bar-list">@foreach (var item in years) { <div class="bar-row"><div><span>@item.Year</span><strong>@item.Value.ToString("F2")</strong></div><div class="bar-track"><div class="yield-bar" style="width:@((maxYear > 0 ? 100 * item.Value / maxYear : 0).ToString("0.##", culture))%"></div></div><small>Опытов: @item.Count</small></div> }</div> }
+        </section>
+    </div>
+    <section class="dashboard-card analytics-card crop-card"><div class="section-heading"><div><p class="eyebrow">Состав выборки</p><h2>Опыты по культурам</h2><p class="muted">Количество завершённых опытов по каждой культуре</p></div></div>
+        <div class="crop-summary">@foreach (var item in crops) { <div><div><span>@item.Name</span><strong>@item.Count</strong></div><div class="bar-track"><div class="yield-bar" style="width:@((100m * item.Count / maxCrop).ToString("0.##", culture))%"></div></div></div> }</div>
+    </section>
+    <section class="table-section"><div class="section-heading section-heading-padded"><div><p class="eyebrow">Исходные данные</p><h2>Результаты опытов</h2></div><span class="muted">Записей: @Model.Count</span></div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>Опыт</th><th>Поле</th><th>Культура / сорт</th><th>Завершён</th><th>Площадь, га</th><th>Урожай, кг</th><th>ц/га</th></tr></thead><tbody>
+    @foreach (var item in Model.OrderByDescending(item => item.EndDate)) { <tr><td><a class="table-primary" href="/mvc/experiments/@item.Id">@item.Name</a></td><td>@item.Field?.Name</td><td>@item.Variety?.Crop?.Name · @item.Variety?.Name</td><td>@(item.EndDate?.ToString("dd.MM.yyyy") ?? "—")</td><td>@(item.HarvestedArea?.ToString("F2"))</td><td>@(item.HarvestWeight?.ToString("0.##"))</td><td>@Yield(item).ToString("F2")</td></tr> }
+    </tbody></table></div></section>
+}

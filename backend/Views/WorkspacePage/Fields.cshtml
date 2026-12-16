@@ -1,0 +1,37 @@
+@model List<Field>
+@{
+    ViewData["Title"] = "Реестр полей";
+    var counts = (Dictionary<int, int>)ViewBag.ExperimentCounts;
+    string search = ViewBag.Search ?? "", sort = ViewBag.Sort, direction = ViewBag.Direction;
+    int currentPage = ViewBag.Page, pages = ViewBag.Pages;
+    string currentUrl = Context.Request.Path + Context.Request.QueryString;
+    string SortUrl(string column) => Url.Action("Fields", new { search, sort = column, direction = sort == column && direction == "asc" ? "desc" : "asc" })!;
+    string PageUrl(int page) => Url.Action("Fields", new { search, sort, direction, page })!;
+    string SortMark(string column) => sort == column ? (direction == "asc" ? " ↑" : " ↓") : " ↕";
+}
+<header class="page-heading"><div><p class="eyebrow">Земельные участки</p><h1>Реестр полей</h1><p class="muted">Всего полей по фильтру: @ViewBag.Total</p></div><a class="button" href="/mvc/map?draw=1">+ Добавить поле</a></header>
+@if (TempData["Error"] != null) { <p class="error">@TempData["Error"]</p> }
+<form class="toolbar" method="get" action="/mvc/fields">
+    <input name="search" value="@search" placeholder="Поиск по названию" aria-label="Поиск по названию" />
+    <input type="hidden" name="sort" value="@sort" /><input type="hidden" name="direction" value="@direction" />
+    <button class="secondary">Найти</button>
+    @if (!string.IsNullOrEmpty(search)) { <a class="text-action" href="/mvc/fields">Сбросить</a> }
+</form>
+<section class="table-section"><div class="table-wrap"><table class="data-table"><thead><tr>
+    <th><a href="@SortUrl("name")">Название@(SortMark("name"))</a></th>
+    <th><a href="@SortUrl("location")">Местоположение@(SortMark("location"))</a></th>
+    <th><a href="@SortUrl("area")">Площадь, га@(SortMark("area"))</a></th>
+    <th><a href="@SortUrl("soil")">Тип почвы@(SortMark("soil"))</a></th><th><a href="@SortUrl("experiments")">Опыты@(SortMark("experiments"))</a></th><th><span class="sr-only">Действия</span></th>
+</tr></thead><tbody>
+@foreach (var field in Model)
+{
+    <tr>
+        <td><a class="table-primary" href="/mvc/fields/@field.Id?returnUrl=@Uri.EscapeDataString(currentUrl)">@field.Name</a></td>
+        <td>@field.Location</td><td>@field.Area.ToString("F2")</td><td>@(field.SoilType ?? "—")</td><td>@counts.GetValueOrDefault(field.Id)</td>
+        <td><details class="row-menu"><summary aria-label="Действия с полем @field.Name">⋯</summary><div class="row-menu-content"><a href="/mvc/fields/@field.Id?returnUrl=@Uri.EscapeDataString(currentUrl)">Карточка поля</a><a href="/mvc/map?field=@field.Id">На карте</a><form method="post" action="/mvc/fields/@field.Id/delete" data-confirm="Удалить поле?">@Html.AntiForgeryToken()<input type="hidden" name="returnUrl" value="@currentUrl" /><button class="quiet danger">Удалить</button></form></div></details></td>
+    </tr>
+}
+</tbody></table></div>
+@if (Model.Count == 0) { <p class="empty-note">Поля не найдены. Измените условия поиска или добавьте поле.</p> }
+@if (pages > 1) { <div class="pagination"><span>Страница @currentPage из @pages</span><div>@if (currentPage > 1) { <a href="@PageUrl(currentPage - 1)">← Назад</a> } @if (currentPage < pages) { <a href="@PageUrl(currentPage + 1)">Далее →</a> }</div></div> }
+</section>

@@ -1,0 +1,70 @@
+@model List<Experiment>
+@{
+    ViewData["Title"] = "Главная";
+    var fields = (List<Field>)ViewBag.Fields;
+    var observations = (List<Observation>)ViewBag.RecentObservations;
+    int planned = ViewBag.PlannedCount, active = ViewBag.ActiveCount, completed = ViewBag.CompletedCount;
+    var total = planned + active + completed;
+    var culture = System.Globalization.CultureInfo.InvariantCulture;
+    decimal Part(int value) => total == 0 ? 0 : 100m * value / total;
+}
+<link rel="stylesheet" href="~/lib/leaflet/leaflet.css" />
+<header class="page-heading">
+    <div><p class="eyebrow">Рабочее пространство</p><h1>Главная</h1><p class="muted">Обзор полей и исследовательской работы</p></div>
+    <div class="heading-actions"><a class="button secondary" href="/mvc/map?draw=1">+ Добавить поле</a><a class="button" href="/mvc/experiments/edit">+ Новый опыт</a></div>
+</header>
+<div class="metrics dashboard-metrics">
+    <div><span>Зарегистрировано полей</span><strong>@ViewBag.FieldCount</strong></div>
+    <div><span>Общая площадь, га</span><strong>@(((decimal)ViewBag.TotalArea).ToString("F2"))</strong></div>
+    <div><span>Опытов в процессе</span><strong>@active</strong></div>
+    <div><span>Завершено опытов</span><strong>@completed</strong></div>
+</div>
+<div class="dashboard-grid">
+    <section class="dashboard-card map-card">
+        <div class="section-heading"><div><p class="eyebrow">География</p><h2>Поля на карте</h2></div><a href="/mvc/map">Открыть карту →</a></div>
+        @if (fields.Count == 0) { <p class="empty-note">Пока нет зарегистрированных полей. Добавьте первое поле на карте.</p> }
+        else
+        {
+            <div id="dashboard-map" class="dashboard-map" aria-label="Карта зарегистрированных полей"></div>
+            <div id="dashboard-fields" hidden>@foreach (var field in fields) { <div data-name="@field.Name" data-id="@field.Id" data-geometry="@field.Geometry"></div> }</div>
+        }
+    </section>
+    <section class="dashboard-card status-card">
+        <div class="section-heading"><div><p class="eyebrow">Ход работы</p><h2>Статусы опытов</h2></div><a href="/mvc/experiments">Все опыты →</a></div>
+        @if (total == 0) { <p class="empty-note">Опытов пока нет.</p> }
+        else
+        {
+            <div class="status-chart">
+                <div class="donut-wrap">
+                    <svg viewBox="0 0 120 120" class="donut" role="img" aria-label="Запланировано: @planned, в процессе: @active, завершено: @completed">
+                        <circle cx="60" cy="60" r="48" fill="none" stroke="#edf0eb" stroke-width="12" />
+                        <circle cx="60" cy="60" r="48" fill="none" stroke="#a9baa1" stroke-width="12" pathLength="100" stroke-dasharray="@Part(planned).ToString("0.##", culture) 100" transform="rotate(-90 60 60)" />
+                        <circle cx="60" cy="60" r="48" fill="none" stroke="#52734d" stroke-width="12" pathLength="100" stroke-dasharray="@Part(active).ToString("0.##", culture) 100" stroke-dashoffset="@((-Part(planned)).ToString("0.##", culture))" transform="rotate(-90 60 60)" />
+                        <circle cx="60" cy="60" r="48" fill="none" stroke="#d1d9cb" stroke-width="12" pathLength="100" stroke-dasharray="@Part(completed).ToString("0.##", culture) 100" stroke-dashoffset="@((-(Part(planned) + Part(active))).ToString("0.##", culture))" transform="rotate(-90 60 60)" />
+                    </svg>
+                    <div class="donut-label"><strong>@total</strong><span>всего</span></div>
+                </div>
+                <div class="legend">
+                    <a href="/mvc/experiments?status=Planned"><i class="legend-dot planned"></i><span>Запланированы</span><strong>@planned</strong></a>
+                    <a href="/mvc/experiments?status=InProgress"><i class="legend-dot active"></i><span>В процессе</span><strong>@active</strong></a>
+                    <a href="/mvc/experiments?status=Completed"><i class="legend-dot completed"></i><span>Завершены</span><strong>@completed</strong></a>
+                </div>
+            </div>
+        }
+    </section>
+</div>
+<div class="dashboard-grid bottom-grid">
+    <section class="dashboard-card">
+        <div class="section-heading"><div><p class="eyebrow">Журнал</p><h2>Последние наблюдения</h2></div></div>
+        @if (observations.Count == 0) { <p class="empty-note">Наблюдений пока нет.</p> }
+        else { <div class="table-wrap"><table><thead><tr><th>Дата</th><th>Опыт / поле</th><th>Высота</th><th>Влажность</th></tr></thead><tbody>
+        @foreach (var item in observations) { <tr><td>@item.ObservationDate.ToString("dd.MM.yyyy")</td><td><a href="/mvc/experiments/@item.ExperimentId">@item.Experiment?.Name</a><small class="row-subtitle">@item.Experiment?.Field?.Name</small></td><td>@item.PlantHeight.ToString("0.##") см</td><td>@item.SoilMoisture.ToString("0.##") %</td></tr> }
+        </tbody></table></div> }
+    </section>
+    <section class="dashboard-card">
+        <div class="section-heading"><div><p class="eyebrow">Исследования</p><h2>Последние опыты</h2></div><a href="/mvc/experiments">Все →</a></div>
+        @if (Model.Count == 0) { <p class="empty-note">Опытов пока нет.</p> }
+        else { <div class="recent-list">@foreach (var item in Model) { <a class="recent-item" href="/mvc/experiments/@item.Id"><span><strong>@item.Name</strong><small>@item.Field?.Name · @item.Variety?.Name</small></span><span class="status-tag @item.Status">@(item.Status == "Planned" ? "Запланирован" : item.Status == "InProgress" ? "В процессе" : "Завершён")</span></a> }</div> }
+    </section>
+</div>
+@if (fields.Count > 0) { <script src="~/lib/leaflet/leaflet.js"></script><script src="~/js/dashboard.js" asp-append-version="true"></script> }

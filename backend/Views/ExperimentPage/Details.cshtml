@@ -1,0 +1,95 @@
+@model Experiment
+@{
+    ViewData["Title"] = Model.Name;
+    var observations = (List<Observation>)ViewBag.Observations;
+    var invariant = System.Globalization.CultureInfo.InvariantCulture;
+    var maxHeight = observations.Count > 0 ? observations.Max(item => item.PlantHeight) : 0;
+    var maxMoisture = observations.Count > 0 ? observations.Max(item => item.SoilMoisture) : 0;
+    var days = observations.Count > 1 ? observations.Last().ObservationDate.DayNumber - observations.First().ObservationDate.DayNumber : 0;
+    decimal X(int index) => observations.Count == 1 ? 300 : days == 0
+        ? 30 + 540m * index / (observations.Count - 1)
+        : 30 + 540m * (observations[index].ObservationDate.DayNumber - observations.First().ObservationDate.DayNumber) / days;
+    decimal Y(decimal value, decimal maximum) => 180 - 155 * value / Math.Max(maximum, 1);
+    string Point(int index, decimal value, decimal maximum) => $"{X(index).ToString("0.##", invariant)},{Y(value, maximum).ToString("0.##", invariant)}";
+}
+<header><div><a href="@ViewBag.ReturnUrl">← Опыты</a><h1>@Model.Name</h1><p class="muted">@(Model.Status == "Planned" ? "Запланирован" : Model.Status == "InProgress" ? "В процессе" : "Завершён")</p></div>
+<div class="actions">
+    @if (Model.Status != "Completed") { <a class="button secondary" href="/mvc/experiments/@Model.Id/edit">Редактировать</a> }
+    @if (Model.Status == "Planned") { <form method="post" action="/mvc/experiments/@Model.Id/start">@Html.AntiForgeryToken()<button>Начать опыт</button></form> }
+    <form method="post" action="/mvc/experiments/@Model.Id/delete" data-confirm="Удалить опыт и все наблюдения?">@Html.AntiForgeryToken()<button class="secondary">Удалить</button></form>
+</div></header>
+@if (TempData["Error"] != null) { <p class="error">@TempData["Error"]</p> }
+<section><h2>Сведения</h2><p>@Model.Purpose</p><p><a href="/mvc/map?field=@Model.FieldId">@Model.Field?.Name на карте ↗</a> · @Model.Variety?.Crop?.Name · @Model.Variety?.Name</p><p>Посев: @Model.SowingDate.ToString("dd.MM.yyyy") · Площадь: @Model.SowingArea.ToString("F2") га</p>
+@if (Model.Status == "Completed" && Model.HarvestedArea > 0) { <p>Урожайность: @((Model.HarvestWeight / Model.HarvestedArea / 100)?.ToString("F2")) ц/га · @Model.Conclusion</p> }
+</section>
+@if (Model.Status == "InProgress")
+{
+<section><details><summary>Завершить опыт</summary><form method="post" action="/mvc/experiments/@Model.Id/complete">
+    @Html.AntiForgeryToken()
+    <label>Дата завершения<input type="date" name="endDate" required /></label>
+    <label>Площадь сбора, га<input type="number" name="harvestedArea" min="0.0001" step="0.0001" max="@Model.SowingArea.ToString(invariant)" required /></label>
+    <label>Масса урожая, кг<input type="number" name="harvestWeight" min="0" step="0.01" required /></label>
+    <p>Предварительная урожайность: <span id="yield-preview">—</span> ц/га</p>
+    <label>Вывод<textarea name="conclusion"></textarea></label><div class="actions"><button>Завершить</button></div>
+</form></details></section>
+}
+<section><h2>Журнал наблюдений</h2>
+@if (Model.Status == "InProgress")
+{
+    <details><summary>Добавить наблюдение</summary><form method="post" action="/mvc/experiments/@Model.Id/observations/save">
+        @Html.AntiForgeryToken()
+        <label>Дата<input type="date" name="observationDate" required /></label>
+        <label>Высота, см<input type="number" name="plantHeight" min="0" step="0.01" required /></label>
+        <label>Влажность, %<input type="number" name="soilMoisture" min="0" max="100" step="0.01" required /></label>
+        <label>Состояние<select name="plantCondition"><option>Хорошее</option><option>Удовлетворительное</option><option>Плохое</option></select></label>
+        <label>Комментарий<textarea name="notes"></textarea></label><div class="actions"><button>Сохранить</button></div>
+    </form></details>
+}
+<div class="table-wrap"><table><thead><tr><th>Дата</th><th>Высота, см</th><th>Влажность, %</th><th>Состояние</th><th>Комментарий</th></tr></thead><tbody>
+@foreach (var observation in observations)
+{
+    <tr><td>@observation.ObservationDate.ToString("dd.MM.yyyy")</td><td>@observation.PlantHeight</td><td>@observation.SoilMoisture</td><td>@observation.PlantCondition</td><td>@observation.Notes</td></tr>
+}
+</tbody></table></div>
+@if (observations.Count == 0) { <p class="muted">Наблюдений пока нет.</p> }
+@if (observations.Count > 0)
+{
+    <div class="chart-heading"><div><h2>Динамика наблюдений</h2><p class="muted">Наведите на точку, чтобы увидеть значение и дату.</p></div><div class="chart-switch" aria-label="Показатель"><button type="button" class="selected" data-chart-target="height-chart" aria-pressed="true">Высота</button><button type="button" data-chart-target="moisture-chart" aria-pressed="false">Влажность</button></div></div>
+    @foreach (var metric in new[] { "height", "moisture" })
+    {
+        var maximum = metric == "height" ? maxHeight : maxMoisture;
+        var unit = metric == "height" ? "см" : "%";
+        var points = observations.Select((item, index) => Point(index, metric == "height" ? item.PlantHeight : item.SoilMoisture, maximum));
+        <div id="@(metric)-chart" class="observation-chart" hidden="@(metric != "height")">
+            <svg class="growth-chart" viewBox="0 0 600 200" role="img" aria-label="@(metric == "height" ? "Высота растений" : "Влажность почвы")">
+                <line x1="30" y1="180" x2="570" y2="180" stroke="#dce1da" />
+                <polyline fill="none" stroke="#52734d" stroke-width="3" points="@string.Join(" ", points)" />
+                @for (var index = 0; index < observations.Count; index++)
+                {
+                    var item = observations[index];
+                    var value = metric == "height" ? item.PlantHeight : item.SoilMoisture;
+                    <circle cx="@X(index).ToString("0.##", invariant)" cy="@Y(value, maximum).ToString("0.##", invariant)" r="6" class="chart-point" tabindex="0"><title>@item.ObservationDate.ToString("dd.MM.yyyy"): @value.ToString("0.##") @unit</title></circle>
+                }
+            </svg>
+            <div class="chart-caption"><span>@observations.First().ObservationDate.ToString("dd.MM.yyyy")</span><span>Максимум: @maximum.ToString("0.##") @unit</span><span>@observations.Last().ObservationDate.ToString("dd.MM.yyyy")</span></div>
+        </div>
+    }
+}
+@if (Model.Status == "InProgress")
+{
+    @foreach (var observation in observations)
+    {
+        <details><summary>Изменить наблюдение от @observation.ObservationDate.ToString("dd.MM.yyyy")</summary>
+            <form method="post" action="/mvc/experiments/@Model.Id/observations/save">
+                @Html.AntiForgeryToken()<input type="hidden" name="id" value="@observation.Id" />
+                <label>Дата<input type="date" name="observationDate" value="@observation.ObservationDate.ToString("yyyy-MM-dd")" required /></label>
+                <label>Высота, см<input type="number" name="plantHeight" value="@observation.PlantHeight.ToString(invariant)" min="0" step="0.01" required /></label>
+                <label>Влажность, %<input type="number" name="soilMoisture" value="@observation.SoilMoisture.ToString(invariant)" min="0" max="100" step="0.01" required /></label>
+                <label>Состояние<select name="plantCondition">@foreach (var condition in new[] { "Хорошее", "Удовлетворительное", "Плохое" }) { <option selected="@(condition == observation.PlantCondition)">@condition</option> }</select></label>
+                <label>Комментарий<textarea name="notes">@observation.Notes</textarea></label><div class="actions"><button>Сохранить</button></div>
+            </form>
+            <form method="post" action="/mvc/experiments/observations/@observation.Id/delete" data-confirm="Удалить наблюдение?">@Html.AntiForgeryToken()<button class="quiet danger">Удалить</button></form>
+        </details>
+    }
+}
+</section>
