@@ -28,12 +28,14 @@ public class CatalogController : ControllerBase
         return Ok(crops);
     }
 
+    [Authorize(Roles = Roles.Admin)]
     [HttpPost("crops")]
     public async Task<IActionResult> AddCrop(CropRequest request)
     {
         return await SaveCrop(null, request);
     }
 
+    [Authorize(Roles = Roles.Admin)]
     [HttpPut("crops/{id:int}")]
     public async Task<IActionResult> EditCrop(int id, CropRequest request)
     {
@@ -67,6 +69,7 @@ public class CatalogController : ControllerBase
         return Ok(crop);
     }
 
+    [Authorize(Roles = Roles.Admin)]
     [HttpDelete("crops/{id:int}")]
     public async Task<IActionResult> DeleteCrop(int id)
     {
@@ -88,12 +91,14 @@ public class CatalogController : ControllerBase
         return Ok(varieties);
     }
 
+    [Authorize(Roles = Roles.Admin)]
     [HttpPost("varieties")]
     public async Task<IActionResult> AddVariety(VarietyRequest request)
     {
         return await SaveVariety(null, request);
     }
 
+    [Authorize(Roles = Roles.Admin)]
     [HttpPut("varieties/{id:int}")]
     public async Task<IActionResult> EditVariety(int id, VarietyRequest request)
     {
@@ -135,6 +140,7 @@ public class CatalogController : ControllerBase
         return Ok(variety);
     }
 
+    [Authorize(Roles = Roles.Admin)]
     [HttpDelete("varieties/{id:int}")]
     public async Task<IActionResult> DeleteVariety(int id)
     {

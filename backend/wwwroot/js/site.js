@@ -5,7 +5,7 @@ const yieldPreview = document.getElementById('yield-preview');
 function updateYield() {
     const area = Number(harvestArea.value);
     const weight = Number(harvestWeight.value);
-    yieldPreview.textContent = area > 0 && harvestWeight.value !== '' ? (weight / area / 100).toFixed(2) : '—';
+    yieldPreview.textContent = area > 0 && harvestWeight.value !== '' ? (weight / area / 100).toFixed(2) : '-';
 }
 
 if (harvestArea && harvestWeight && yieldPreview) {

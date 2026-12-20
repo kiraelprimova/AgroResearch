@@ -1,17 +1,18 @@
 @model Experiment
 @{ ViewData["Title"] = Model.Id == 0 ? "Новый опыт" : "Редактирование опыта"; }
-<header><div><a href="/mvc/experiments">← Опыты</a><h1>@ViewData["Title"]</h1></div></header>
+<partial name="_Back" />
+<header><div><h1>@ViewData["Title"]</h1></div></header>
 @if (TempData["Error"] != null) { <p class="error">@TempData["Error"]</p> }
 <section><form method="post" action="/mvc/experiments/save">
     @Html.AntiForgeryToken()
     @if (Model.Id != 0) { <input type="hidden" name="id" value="@Model.Id" /> }
     <label>Название<input name="name" value="@Model.Name" maxlength="200" required /></label>
     <label>Цель исследования<textarea name="purpose" required>@Model.Purpose</textarea></label>
-    <label>Поле<select name="fieldId" required><option value="">Выберите поле</option>@foreach (Field field in ViewBag.Fields) { <option value="@field.Id" selected="@(field.Id == Model.FieldId)">@field.Name · @field.Area.ToString("F2") га</option> }</select></label>
-    <label>Сорт и культура<select name="varietyId" required><option value="">Выберите сорт</option>@foreach (Variety variety in ViewBag.Varieties) { <option value="@variety.Id" selected="@(variety.Id == Model.VarietyId)">@variety.Crop?.Name · @variety.Name</option> }</select></label>
+    <label>Поле<select name="fieldId" required><option value="">Выберите поле</option>@foreach (Field field in ViewBag.Fields) { <option value="@field.Id" selected="@(field.Id == Model.FieldId)">@field.Name, @field.Area.ToString("F2") га</option> }</select></label>
+    <label>Сорт и культура<select name="varietyId" required><option value="">Выберите сорт</option>@foreach (Variety variety in ViewBag.Varieties) { <option value="@variety.Id" selected="@(variety.Id == Model.VarietyId)">@variety.Crop?.Name, @variety.Name</option> }</select></label>
     <label>Дата посева<input name="sowingDate" type="date" value="@(Model.SowingDate == default ? "" : Model.SowingDate.ToString("yyyy-MM-dd"))" required /></label>
     <label>Площадь посева, га<input name="sowingArea" type="number" min="0.0001" step="0.0001" value="@(Model.SowingArea == 0 ? "" : Model.SowingArea.ToString(System.Globalization.CultureInfo.InvariantCulture))" required /></label>
     <label>Планируемая дата завершения<input name="plannedEndDate" type="date" value="@(Model.PlannedEndDate?.ToString("yyyy-MM-dd"))" /></label>
     <label>Описание<textarea name="description">@Model.Description</textarea></label>
-    <div class="actions"><button>Сохранить</button><a class="button secondary" href="/mvc/experiments">Отмена</a></div>
+    <div class="actions"><button>Сохранить</button><a class="button secondary" href="@ViewBag.ReturnUrl">Отмена</a></div>
 </form></section>

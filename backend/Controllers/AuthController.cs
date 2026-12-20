@@ -1,7 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-using AgroResearch.Data;
+using AgroResearch.Services;
 using AgroResearch.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,37 +16,27 @@ public class AuthController : ControllerBase
 {
     private readonly ApplicationDbContext _context;
     private readonly IConfiguration _configuration;
+    private readonly AccountService _accounts;
 
-    public AuthController(ApplicationDbContext context, IConfiguration configuration)
+    public AuthController(ApplicationDbContext context, IConfiguration configuration, AccountService accounts)
     {
         _context = context;
+        _accounts = accounts;
         _configuration = configuration;
     }
 
-    public record LoginRequest(string Username, string Password);
+    public record LoginRequest(string Email, string Password);
 
     [HttpPost("login")]
     [AllowAnonymous]
     public async Task<IActionResult> Login(LoginRequest request)
     {
-        var user = await _context.Users.SingleOrDefaultAsync(item => item.Username == request.Username);
-        if (user == null)
-        {
-            return Unauthorized(new { message = "Неверный логин или пароль." });
-        }
-
-        if (string.IsNullOrEmpty(user.Password) || user.Password != request.Password)
-        {
-            return Unauthorized(new { message = "Неверный логин или пароль." });
-        }
+        var user = await _accounts.AuthenticateAsync(request.Email, request.Password);
+        if (user == null) return Unauthorized(new { message = "Неверная почта или пароль." });
 
         var expires = DateTime.UtcNow.AddHours(8);
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]!));
-        var claims = new[]
-        {
-            new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new Claim(ClaimTypes.Name, user.FullName)
-        };
+        var claims = AccountService.ClaimsFor(user);
         var token = new JwtSecurityToken(
             claims: claims,
             expires: expires,
@@ -56,7 +46,7 @@ public class AuthController : ControllerBase
         {
             token = new JwtSecurityTokenHandler().WriteToken(token),
             expiresAt = expires,
-            user = new { user.Id, user.Username, user.FullName }
+            user = new { user.Id, user.Email, user.Role, user.FullName }
         });
     }
 
@@ -69,7 +59,7 @@ public class AuthController : ControllerBase
             return Unauthorized();
         }
         var user = await _context.Users.Where(item => item.Id == id)
-            .Select(item => new { item.Id, item.Username, item.FullName })
+            .Select(item => new { item.Id, item.Email, item.Role, item.FullName })
             .SingleOrDefaultAsync();
         if (user == null) return Unauthorized();
         return Ok(user);

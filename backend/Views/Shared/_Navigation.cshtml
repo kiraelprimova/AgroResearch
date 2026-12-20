@@ -4,7 +4,6 @@
 }
 <aside>
     <div class="brand">AgroResearch</div>
-    <div class="nav-caption">РАБОЧЕЕ ПРОСТРАНСТВО</div>
     <nav>
         <a class="@(path == "/mvc" ? "active" : Active("/mvc/dashboard"))" href="/mvc/dashboard">Главная</a>
         <a class="@Active("/mvc/map")" href="/mvc/map">Карта полей</a>
@@ -12,8 +11,12 @@
         <a class="@Active("/mvc/catalog")" href="/mvc/catalog">Культуры и сорта</a>
         <a class="@Active("/mvc/experiments")" href="/mvc/experiments">Опыты</a>
         <a class="@Active("/mvc/analytics")" href="/mvc/analytics">Аналитика</a>
+        @if (User.IsInRole(Roles.Admin))
+        {
+            <a class="@Active("/mvc/employees")" href="/mvc/employees">Сотрудники</a>
+        }
     </nav>
-    <div class="profile">
+    <div class="session">
         <strong>@User.Identity?.Name</strong>
         <form method="post" action="/mvc/logout">
             @Html.AntiForgeryToken()

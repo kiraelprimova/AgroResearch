@@ -6,7 +6,7 @@ import urllib.request
 import uuid
 
 base = os.environ.get('AGRO_API', 'http://localhost:5000/api')
-username = os.environ['AGRO_TEST_USER']
+email = os.environ['AGRO_TEST_USER']
 password = os.environ['AGRO_TEST_PASSWORD']
 token = ''
 created = []
@@ -36,8 +36,22 @@ def add(path, body):
 
 try:
     request('GET', '/fields', expected=401)
-    request('POST', '/auth/login', {'username': username, 'password': 'incorrect-password'}, 401)
-    token = request('POST', '/auth/login', {'username': username, 'password': password})['token']
+    request('POST', '/auth/login', {'email': email, 'password': 'incorrect-password'}, 401)
+    token = request('POST', '/auth/login', {'email': email, 'password': password})['token']
+    admin = request('GET', '/auth/me')
+    assert admin['role'] == 'Admin'
+    if os.environ.get('AGRO_EMPLOYEE_EMAIL'):
+        admin_token = token
+        token = request('POST', '/auth/login', {
+            'email': os.environ['AGRO_EMPLOYEE_EMAIL'], 'password': os.environ['AGRO_EMPLOYEE_PASSWORD']
+        })['token']
+        assert request('GET', '/auth/me')['role'] == 'Employee'
+        for path in ['/crops', '/varieties']:
+            request('GET', path)
+            request('POST', path, {}, 403)
+            request('PUT', path + '/0', {}, 403)
+            request('DELETE', path + '/0', expected=403)
+        token = admin_token
     tag = uuid.uuid4().hex[:10]
     crop = add('/crops', {'name': 'Проверка ' + tag})
     variety = add('/varieties', {'name': 'Сорт ' + tag, 'cropId': crop['id']})
@@ -46,6 +60,9 @@ try:
     assert field['area'] > 0
     experiment = add('/experiments', {'name':'Опыт '+tag, 'purpose':'Проверка', 'fieldId':field['id'], 'varietyId':variety['id'], 'sowingDate':'2025-05-01', 'sowingArea':0.1})
     eid = experiment['id']
+    details = request('GET', f'/experiments/{eid}')
+    assert details['authorName'] == admin['fullName'] and details['userId'] == admin['id']
+    assert 'user' not in details and 'passwordHash' not in details
     request('DELETE', '/fields/'+str(field['id']), expected=409)
     request('PATCH', f'/experiments/{eid}/complete', {'endDate':'2025-09-01','harvestedArea':0.1,'harvestWeight':280}, 409)
     request('PATCH', f'/experiments/{eid}/start')

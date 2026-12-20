@@ -1,22 +1,20 @@
 using System.Security.Claims;
-using AgroResearch.Data;
-using AgroResearch.Models;
+using AgroResearch.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace AgroResearch.Controllers;
 
 [Route("mvc")]
 public class AccountPageController : Controller
 {
-    private readonly ApplicationDbContext _context;
+    private readonly AccountService _accounts;
 
-    public AccountPageController(ApplicationDbContext context)
+    public AccountPageController(AccountService accounts)
     {
-        _context = context;
+        _accounts = accounts;
     }
 
     [AllowAnonymous]
@@ -30,21 +28,18 @@ public class AccountPageController : Controller
     [AllowAnonymous]
     [HttpPost("login")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Login(string username, string password, string? returnUrl)
+    public async Task<IActionResult> Login(string email, string password, string? returnUrl)
     {
-        var user = await _context.Users.SingleOrDefaultAsync(item => item.Username == username);
-        if (user == null || string.IsNullOrEmpty(user.Password) || user.Password != password)
+        var user = await _accounts.AuthenticateAsync(email, password);
+        if (user == null)
         {
-            ViewBag.Error = "Неверный логин или пароль.";
+            ViewBag.Error = "Неверная почта или пароль.";
+            ViewBag.Email = email;
             ViewBag.ReturnUrl = returnUrl;
             return View();
         }
 
-        var claims = new List<Claim>
-        {
-            new(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new(ClaimTypes.Name, user.FullName)
-        };
+        var claims = AccountService.ClaimsFor(user);
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity));
 

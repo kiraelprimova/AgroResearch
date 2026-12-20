@@ -1,52 +1,80 @@
 @model List<Variety>
-@{ ViewData["Title"] = "Культуры и сорта"; var crops = (List<Crop>)ViewBag.Crops; }
+@{ ViewData["Title"] = "Культуры и сорта"; var admin = User.IsInRole(Roles.Admin); var crops = (List<Crop>)ViewBag.Crops; }
 <header><div><h1>Культуры и сорта</h1><p class="muted">Справочник исследуемых растений</p></div></header>
 @if (TempData["Error"] != null) { <p class="error" role="alert">@TempData["Error"]</p> }
 <form class="inline" method="get" action="/mvc/catalog"><input name="search" value="@ViewBag.Search" placeholder="Поиск сортов" /><select name="cropId" aria-label="Культура"><option value="">Все культуры</option>@foreach (var crop in crops) { <option value="@crop.Id" selected="@(ViewBag.CropId == crop.Id)">@crop.Name</option> }</select><button>Применить</button></form>
 <div class="columns">
 <section><h2>Культуры</h2>
-    <details><summary>Добавить культуру</summary><form method="post" action="/mvc/catalog/crop">
-        @Html.AntiForgeryToken()
-        <label>Название<input name="name" maxlength="150" required /></label>
-        <label>Описание<textarea name="description"></textarea></label>
-        <div class="actions"><button>Сохранить</button></div>
-    </form></details>
+    @if (admin)
+    {
+        <details><summary>Добавить культуру</summary><form method="post" action="/mvc/catalog/crop">
+            @Html.AntiForgeryToken()
+            <label>Название<input name="name" maxlength="150" required /></label>
+            <label>Описание<textarea name="description"></textarea></label>
+            <div class="actions"><button>Сохранить</button></div>
+        </form></details>
+    }
     @foreach (var crop in crops.Where(item => string.IsNullOrWhiteSpace((string?)ViewBag.Search) || item.Name.Contains((string)ViewBag.Search, StringComparison.CurrentCultureIgnoreCase)))
     {
         <details><summary>@crop.Name</summary>
-            <form method="post" action="/mvc/catalog/crop">
-                @Html.AntiForgeryToken()<input type="hidden" name="id" value="@crop.Id" />
-                <label>Название<input name="name" value="@crop.Name" maxlength="150" required /></label>
-                <label>Описание<textarea name="description">@crop.Description</textarea></label>
-                <div class="actions"><button>Сохранить</button></div>
-            </form>
-            <form method="post" action="/mvc/catalog/crop/@crop.Id/delete" data-confirm="Удалить культуру?">
-                @Html.AntiForgeryToken()<button class="quiet danger">Удалить</button>
-            </form>
+            @if (admin)
+            {
+                <form method="post" action="/mvc/catalog/crop">
+                    @Html.AntiForgeryToken()<input type="hidden" name="id" value="@crop.Id" />
+                    <label>Название<input name="name" value="@crop.Name" maxlength="150" required /></label>
+                    <label>Описание<textarea name="description">@crop.Description</textarea></label>
+                    <div class="actions"><button>Сохранить</button></div>
+                </form>
+                <form method="post" action="/mvc/catalog/crop/@crop.Id/delete" data-confirm="Удалить культуру?">
+                    @Html.AntiForgeryToken()<button class="quiet danger">Удалить</button>
+                </form>
+            }
+            else
+            {
+                <p class="catalog-description">@(crop.Description ?? "Описание не указано")</p>
+            }
         </details>
     }
 </section>
 <section><h2>Сорта</h2>
-    <details><summary>Добавить сорт</summary><form method="post" action="/mvc/catalog/variety">
-        @Html.AntiForgeryToken()
-        <label>Культура<select name="cropId" required><option value="">Выберите культуру</option>@foreach (var crop in crops) { <option value="@crop.Id">@crop.Name</option> }</select></label>
-        <label>Название<input name="name" maxlength="150" required /></label>
-        <label>Описание<textarea name="description"></textarea></label>
-        <div class="actions"><button>Сохранить</button></div>
-    </form></details>
+    @if (admin)
+    {
+        <details><summary>Добавить сорт</summary><form method="post" action="/mvc/catalog/variety">
+            @Html.AntiForgeryToken()
+            <label>Культура<select name="cropId" required><option value="">Выберите культуру</option>@foreach (var crop in crops) { <option value="@crop.Id">@crop.Name</option> }</select></label>
+            <label>Название<input name="name" maxlength="150" required /></label>
+            <label>Описание<textarea name="description"></textarea></label>
+            <div class="actions"><button>Сохранить</button></div>
+        </form></details>
+    }
     @foreach (var variety in Model)
     {
-        <details><summary>@variety.Name · @variety.Crop?.Name</summary>
-            <form method="post" action="/mvc/catalog/variety">
-                @Html.AntiForgeryToken()<input type="hidden" name="id" value="@variety.Id" />
-                <label>Культура<select name="cropId" required>@foreach (var crop in crops) { <option value="@crop.Id" selected="@(crop.Id == variety.CropId)">@crop.Name</option> }</select></label>
-                <label>Название<input name="name" value="@variety.Name" maxlength="150" required /></label>
-                <label>Описание<textarea name="description">@variety.Description</textarea></label>
-                <div class="actions"><button>Сохранить</button></div>
-            </form>
-            <form method="post" action="/mvc/catalog/variety/@variety.Id/delete" data-confirm="Удалить сорт?">
-                @Html.AntiForgeryToken()<button class="quiet danger">Удалить</button>
-            </form>
+        <details class="catalog-entry"><summary>@variety.Name, @variety.Crop?.Name</summary>
+            @if (admin)
+            {
+                <form method="post" action="/mvc/catalog/variety">
+                    @Html.AntiForgeryToken()<input type="hidden" name="id" value="@variety.Id" />
+                    <label>Культура<select name="cropId" required>@foreach (var crop in crops) { <option value="@crop.Id" selected="@(crop.Id == variety.CropId)">@crop.Name</option> }</select></label>
+                    <label>Название<input name="name" value="@variety.Name" maxlength="150" required /></label>
+                    <label>Описание<textarea name="description">@variety.Description</textarea></label>
+                    <div class="actions"><button>Сохранить</button></div>
+                </form>
+                <form method="post" action="/mvc/catalog/variety/@variety.Id/delete" data-confirm="Удалить сорт?">
+                    @Html.AntiForgeryToken()<button class="quiet danger">Удалить</button>
+                </form>
+            }
+            else
+            {
+                var prefix = variety.Name + " - ";
+                if (variety.Description?.StartsWith(prefix, StringComparison.Ordinal) == true)
+                {
+                    <p class="catalog-description"><strong>@variety.Name</strong> - @variety.Description.Substring(prefix.Length)</p>
+                }
+                else
+                {
+                    <p class="catalog-description">@(variety.Description ?? "Описание не указано")</p>
+                }
+            }
         </details>
     }
 </section>

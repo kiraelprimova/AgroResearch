@@ -23,6 +23,7 @@ public class ExperimentPageController : Controller
     public async Task<IActionResult> Index(string? search, string? status, int? cropId, string? sort, string? direction, int page = 1)
     {
         var query = _context.Experiments.Include(item => item.Field)
+            .Include(item => item.User)
             .Include(item => item.Variety).ThenInclude(item => item!.Crop).AsQueryable();
         if (!string.IsNullOrWhiteSpace(search)) query = query.Where(item => item.Name.Contains(search));
         if (!string.IsNullOrWhiteSpace(status)) query = query.Where(item => item.Status == status);
@@ -59,6 +60,7 @@ public class ExperimentPageController : Controller
     public async Task<IActionResult> Details(int id, string? returnUrl)
     {
         var experiment = await _context.Experiments.Include(item => item.Field)
+            .Include(item => item.User)
             .Include(item => item.Variety).ThenInclude(item => item!.Crop)
             .SingleOrDefaultAsync(item => item.Id == id);
         if (experiment == null) return NotFound();
@@ -70,7 +72,7 @@ public class ExperimentPageController : Controller
 
     [HttpGet("edit")]
     [HttpGet("{id:int}/edit")]
-    public async Task<IActionResult> Edit(int? id, int? fieldId)
+    public async Task<IActionResult> Edit(int? id, int? fieldId, string? returnUrl)
     {
         Experiment experiment;
         if (id.HasValue)
@@ -84,6 +86,9 @@ public class ExperimentPageController : Controller
         {
             experiment = new Experiment { FieldId = fieldId ?? 0 };
         }
+        ViewBag.ReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl
+            : id.HasValue ? $"/mvc/experiments/{id}"
+            : fieldId.HasValue ? $"/mvc/fields/{fieldId}" : "/mvc/experiments";
         ViewBag.Fields = await _context.Fields.OrderBy(item => item.Name).ToListAsync();
         ViewBag.Varieties = await _context.Varieties.Include(item => item.Crop).OrderBy(item => item.Name).ToListAsync();
         return View(experiment);

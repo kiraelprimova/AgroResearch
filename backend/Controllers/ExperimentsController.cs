@@ -26,6 +26,7 @@ public class ExperimentsController : ControllerBase
     private IQueryable<Experiment> ExperimentsWithDetails()
     {
         return _context.Experiments.Include(item => item.Field)
+            .Include(item => item.User)
             .Include(item => item.Variety).ThenInclude(item => item!.Crop);
     }
 
@@ -53,7 +54,7 @@ public class ExperimentsController : ControllerBase
     [HttpPut("experiments/{id:int}")]
     public async Task<IActionResult> Edit(int id, ExperimentRequest request)
     {
-        var experiment = await _context.Experiments.FindAsync(id);
+        var experiment = await _context.Experiments.Include(e => e.User).SingleOrDefaultAsync(e => e.Id == id);
         if (experiment == null) return NotFound();
         return await Save(experiment, request);
     }
@@ -83,7 +84,7 @@ public class ExperimentsController : ControllerBase
         if (experiment == null)
         {
             if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) return Unauthorized();
-            experiment = new Experiment { UserId = userId };
+            experiment = new Experiment { UserId = userId, User = await _context.Users.FindAsync(userId) };
             _context.Experiments.Add(experiment);
         }
         experiment.Name = request.Name.Trim();
@@ -102,7 +103,7 @@ public class ExperimentsController : ControllerBase
     [HttpDelete("experiments/{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {
-        var experiment = await _context.Experiments.FindAsync(id);
+        var experiment = await _context.Experiments.Include(e => e.User).SingleOrDefaultAsync(e => e.Id == id);
         if (experiment == null) return NotFound();
         _context.Experiments.Remove(experiment);
         await _context.SaveChangesAsync();
@@ -112,7 +113,7 @@ public class ExperimentsController : ControllerBase
     [HttpPatch("experiments/{id:int}/start")]
     public async Task<IActionResult> Start(int id)
     {
-        var experiment = await _context.Experiments.FindAsync(id);
+        var experiment = await _context.Experiments.Include(e => e.User).SingleOrDefaultAsync(e => e.Id == id);
         if (experiment == null) return NotFound();
         if (experiment.Status != "Planned")
         {
@@ -126,7 +127,7 @@ public class ExperimentsController : ControllerBase
     [HttpPatch("experiments/{id:int}/complete")]
     public async Task<IActionResult> Complete(int id, CompleteRequest request)
     {
-        var experiment = await _context.Experiments.FindAsync(id);
+        var experiment = await _context.Experiments.Include(e => e.User).SingleOrDefaultAsync(e => e.Id == id);
         if (experiment == null) return NotFound();
         if (experiment.Status != "InProgress")
         {

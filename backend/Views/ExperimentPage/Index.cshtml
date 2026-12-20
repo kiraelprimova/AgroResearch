@@ -8,9 +8,9 @@
     string SortUrl(string column) => Url.Action("Index", new { search, status, cropId, sort = column, direction = sort == column && direction == "asc" ? "desc" : "asc" })!;
     string PageUrl(int page) => Url.Action("Index", new { search, status, cropId, sort, direction, page })!;
     string StatusUrl(string value) => Url.Action("Index", new { search, status = value, cropId, sort, direction })!;
-    string SortMark(string column) => sort == column ? (direction == "asc" ? " ↑" : " ↓") : " ↕";
+    string SortOrder(string column) => sort != column ? "none" : direction == "asc" ? "ascending" : "descending";
 }
-<header class="page-heading"><div><p class="eyebrow">Полевые исследования</p><h1>Опыты</h1><p class="muted">Найдено записей: @ViewBag.Total</p></div><a class="button" href="/mvc/experiments/edit">+ Новый опыт</a></header>
+<header class="page-heading"><div><h1>Опыты</h1><p class="muted">Найдено записей: @ViewBag.Total</p></div><a class="button" href="/mvc/experiments/edit?returnUrl=@Uri.EscapeDataString(currentUrl)">+ Новый опыт</a></header>
 <div class="filter-tabs" aria-label="Фильтр по статусу">
     <a class="@(status == "" ? "selected" : "")" href="@StatusUrl("")">Все</a>
     <a class="@(status == "Planned" ? "selected" : "")" href="@StatusUrl("Planned")">Запланированы</a>
@@ -25,22 +25,22 @@
     @if (!string.IsNullOrEmpty(search) || !string.IsNullOrEmpty(status) || cropId.HasValue) { <a class="text-action" href="/mvc/experiments">Сбросить</a> }
 </form>
 <section class="table-section"><div class="table-wrap"><table class="data-table"><thead><tr>
-    <th><a href="@SortUrl("name")">Название@(SortMark("name"))</a></th><th><a href="@SortUrl("field")">Поле@(SortMark("field"))</a></th>
-    <th><a href="@SortUrl("crop")">Культура@(SortMark("crop"))</a></th><th><a href="@SortUrl("variety")">Сорт@(SortMark("variety"))</a></th>
-    <th><a href="@SortUrl("date")">Посев@(SortMark("date"))</a></th><th><a href="@SortUrl("status")">Статус@(SortMark("status"))</a></th>
-    <th><a href="@SortUrl("yield")">ц/га@(SortMark("yield"))</a></th><th><span class="sr-only">Действия</span></th>
+    <th aria-sort="@SortOrder("name")"><a href="@SortUrl("name")">Название</a></th><th aria-sort="@SortOrder("field")"><a href="@SortUrl("field")">Поле</a></th>
+    <th aria-sort="@SortOrder("crop")"><a href="@SortUrl("crop")">Культура</a></th><th aria-sort="@SortOrder("variety")"><a href="@SortUrl("variety")">Сорт</a></th>
+    <th aria-sort="@SortOrder("date")"><a href="@SortUrl("date")">Посев</a></th><th aria-sort="@SortOrder("status")"><a href="@SortUrl("status")">Статус</a></th>
+    <th aria-sort="@SortOrder("yield")"><a href="@SortUrl("yield")">ц/га</a></th><th><span class="sr-only">Действия</span></th>
 </tr></thead><tbody>
 @foreach (var item in Model)
 {
     var detailUrl = $"/mvc/experiments/{item.Id}?returnUrl={Uri.EscapeDataString(currentUrl)}";
     <tr>
-        <td><a class="table-primary" href="@detailUrl">@item.Name</a></td><td>@item.Field?.Name</td><td>@item.Variety?.Crop?.Name</td><td>@item.Variety?.Name</td>
+        <td class="experiment-name"><a class="table-primary" href="@detailUrl">@item.Name</a><small class="row-subtitle">Автор: @item.AuthorName</small></td><td>@item.Field?.Name</td><td>@item.Variety?.Crop?.Name</td><td>@item.Variety?.Name</td>
         <td>@item.SowingDate.ToString("dd.MM.yyyy")</td><td><span class="status-tag @item.Status">@(item.Status == "Planned" ? "Запланирован" : item.Status == "InProgress" ? "В процессе" : "Завершён")</span></td>
-        <td>@(item.HarvestedArea > 0 ? (item.HarvestWeight / item.HarvestedArea / 100)?.ToString("F2") : "—")</td>
-        <td><details class="row-menu"><summary aria-label="Действия с опытом @item.Name">⋯</summary><div class="row-menu-content"><a href="@detailUrl">Открыть</a>@if (item.Status != "Completed") { <a href="/mvc/experiments/@item.Id/edit">Изменить</a> }<a href="/mvc/map?field=@item.FieldId">Поле на карте</a><form method="post" action="/mvc/experiments/@item.Id/delete" data-confirm="Удалить опыт и все наблюдения?">@Html.AntiForgeryToken()<input type="hidden" name="returnUrl" value="@currentUrl" /><button class="quiet danger">Удалить</button></form></div></details></td>
+        <td>@(item.HarvestedArea > 0 ? (item.HarvestWeight / item.HarvestedArea / 100)?.ToString("F2") : "-")</td>
+        <td><details class="row-menu"><summary aria-label="Действия с опытом @item.Name">⋯</summary><div class="row-menu-content"><a href="@detailUrl">Открыть</a>@if (item.Status != "Completed") { <a href="/mvc/experiments/@item.Id/edit?returnUrl=@Uri.EscapeDataString(currentUrl)">Изменить</a> }<a href="/mvc/map?field=@item.FieldId">Поле на карте</a><form method="post" action="/mvc/experiments/@item.Id/delete" data-confirm="Удалить опыт и все наблюдения?">@Html.AntiForgeryToken()<input type="hidden" name="returnUrl" value="@currentUrl" /><button class="quiet danger">Удалить</button></form></div></details></td>
     </tr>
 }
 </tbody></table></div>
 @if (Model.Count == 0) { <p class="empty-note">Опытов по выбранным условиям нет.</p> }
-@if (pages > 1) { <div class="pagination"><span>Страница @currentPage из @pages</span><div>@if (currentPage > 1) { <a href="@PageUrl(currentPage - 1)">← Назад</a> } @if (currentPage < pages) { <a href="@PageUrl(currentPage + 1)">Далее →</a> }</div></div> }
+@if (pages > 1) { <div class="pagination"><span>Страница @currentPage из @pages</span><div>@if (currentPage > 1) { <a href="@PageUrl(currentPage - 1)" class="button secondary"><partial name="_BackIcon" />Назад</a> } @if (currentPage < pages) { <a href="@PageUrl(currentPage + 1)" class="button secondary">Далее</a> }</div></div> }
 </section>

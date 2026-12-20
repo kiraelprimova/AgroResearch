@@ -13,7 +13,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     protected override void OnModelCreating(ModelBuilder model)
     {
-        model.Entity<User>().HasIndex(x => x.Username).IsUnique();
+        model.Entity<User>().HasIndex(x => x.Email).IsUnique();
         model.Entity<Crop>().HasIndex(x => x.Name).IsUnique();
         model.Entity<Variety>().HasIndex(x => new { x.CropId, x.Name }).IsUnique();
 

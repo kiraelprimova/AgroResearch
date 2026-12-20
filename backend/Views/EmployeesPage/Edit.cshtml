@@ -1,0 +1,29 @@
+@model EmployeeForm
+@{
+    var create = Model.Id == 0;
+    ViewData["Title"] = create ? "Новый сотрудник" : "Редактирование сотрудника";
+    ViewBag.ReturnUrl = "/mvc/employees";
+}
+<partial name="_Back" />
+<header><h1>@ViewData["Title"]</h1></header>
+<section class="employee-form">
+    <form method="post" action="@(create ? "/mvc/employees/new" : $"/mvc/employees/{Model.Id}/edit")">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="All" class="error" role="alert"></div>
+        <label>Фамилия<input asp-for="LastName" required maxlength="150" autocomplete="off" /></label>
+        <label>Имя<input asp-for="FirstName" required maxlength="150" autocomplete="off" /></label>
+        <label>Отчество <span class="muted">(необязательно)</span><input asp-for="MiddleName" maxlength="150" autocomplete="off" /></label>
+        <label>Электронная почта<input asp-for="Email" type="email" required maxlength="254" autocomplete="off" /></label>
+        @if (create)
+        {
+            <label>Пароль<input type="password" name="password" required minlength="8" maxlength="128" autocomplete="new-password" /></label>
+            <p class="muted">От 8 до 128 символов. После создания сотрудника изменить пароль нельзя.</p>
+            <label class="check"><input type="checkbox" id="show-password" /> Показать пароль</label>
+            <script src="~/js/login.js" asp-append-version="true"></script>
+        }
+        <div class="actions">
+            <button type="submit">Сохранить</button>
+            <a class="button secondary" href="/mvc/employees">Отмена</a>
+        </div>
+    </form>
+</section>

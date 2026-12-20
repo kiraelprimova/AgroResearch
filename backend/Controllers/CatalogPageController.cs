@@ -31,6 +31,7 @@ public class CatalogPageController : Controller
         return View(varieties);
     }
 
+    [Authorize(Roles = Roles.Admin)]
     [HttpPost("crop")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveCrop(int? id, string name, string? description)
@@ -66,6 +67,7 @@ public class CatalogPageController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    [Authorize(Roles = Roles.Admin)]
     [HttpPost("crop/{id:int}/delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteCrop(int id)
@@ -82,6 +84,7 @@ public class CatalogPageController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    [Authorize(Roles = Roles.Admin)]
     [HttpPost("variety")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveVariety(int? id, int cropId, string name, string? description)
@@ -122,6 +125,7 @@ public class CatalogPageController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    [Authorize(Roles = Roles.Admin)]
     [HttpPost("variety/{id:int}/delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteVariety(int id)

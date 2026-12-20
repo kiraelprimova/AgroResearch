@@ -15,7 +15,7 @@
     <form id="field-form" class="map-panel" method="post" action="/mvc/map/save" hidden>
         @Html.AntiForgeryToken()
         <h2 id="form-title">Новое поле</h2>
-        <p>Площадь: <span id="field-area">—</span> га</p>
+        <p>Площадь: <span id="field-area">-</span> га</p>
         <input type="hidden" name="id" />
         <input type="hidden" name="geometry" />
         <label>Название<input name="name" maxlength="150" required /></label>

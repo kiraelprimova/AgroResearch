@@ -1,11 +1,12 @@
 @model Field
 @{ ViewData["Title"] = Model.Name; var experiments = (List<Experiment>)ViewBag.Experiments; }
-<header><div><a href="@ViewBag.ReturnUrl">← Реестр полей</a><h1>@Model.Name</h1><p class="muted">@Model.Location</p></div><div class="actions"><a class="button secondary" href="/mvc/map?field=@Model.Id">Редактировать на карте</a><a class="button" href="/mvc/experiments/edit?fieldId=@Model.Id">Создать опыт</a></div></header>
+<partial name="_Back" />
+<header><div><h1>@Model.Name</h1><p class="muted">@Model.Location</p></div><div class="actions"><a class="button secondary" href="/mvc/map?field=@Model.Id">Редактировать на карте</a><a class="button" href="/mvc/experiments/edit?fieldId=@Model.Id">Создать опыт</a></div></header>
 <link rel="stylesheet" href="~/lib/leaflet/leaflet.css" />
 <div class="columns"><section><h2>Сведения о поле</h2><p>Площадь: @Model.Area.ToString("F2") га</p><p>Тип почвы: @(Model.SoilType ?? "не указан")</p><p>@(Model.Description ?? "Описание не указано")</p></section>
 <section><h2>Границы поля</h2><div id="field-preview" data-geometry="@Model.Geometry"></div></section></div>
 <section><h2>Опыты</h2><div class="table-wrap"><table><thead><tr><th>Название</th><th>Культура и сорт</th><th>Дата посева</th><th>Статус</th></tr></thead><tbody>
-@foreach (var item in experiments) { <tr><td><a href="/mvc/experiments/@item.Id">@item.Name</a></td><td>@item.Variety?.Crop?.Name · @item.Variety?.Name</td><td>@item.SowingDate.ToString("dd.MM.yyyy")</td><td>@(item.Status == "Planned" ? "Запланирован" : item.Status == "InProgress" ? "В процессе" : "Завершён")</td></tr> }
+@foreach (var item in experiments) { <tr><td><a href="/mvc/experiments/@item.Id?returnUrl=@Uri.EscapeDataString(Context.Request.Path + Context.Request.QueryString)">@item.Name</a><small class="row-subtitle">Автор: @item.AuthorName</small></td><td>@item.Variety?.Crop?.Name, @item.Variety?.Name</td><td>@item.SowingDate.ToString("dd.MM.yyyy")</td><td>@(item.Status == "Planned" ? "Запланирован" : item.Status == "InProgress" ? "В процессе" : "Завершён")</td></tr> }
 </tbody></table></div>@if (experiments.Count == 0) { <p class="muted">Для этого поля опытов пока нет.</p> }</section>
 <script src="~/lib/leaflet/leaflet.js"></script>
 <script src="~/js/field-preview.js" asp-append-version="true"></script>

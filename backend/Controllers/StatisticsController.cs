@@ -24,6 +24,7 @@ public class StatisticsController : ControllerBase
         var fields = await _context.Fields.ToListAsync();
         var experiments = await _context.Experiments
             .Include(item => item.Field)
+            .Include(item => item.User)
             .Include(item => item.Variety).ThenInclude(item => item!.Crop)
             .OrderByDescending(item => item.CreatedAt)
             .ToListAsync();
@@ -36,7 +37,7 @@ public class StatisticsController : ControllerBase
             completedCount = experiments.Count(item => item.Status == "Completed"),
             latest = experiments.Take(5),
             results = experiments.Where(item => item.Status == "Completed")
-                .Select(item => new { item.Id, item.Name, yield = item.HarvestWeight / item.HarvestedArea / 100 })
+                .Select(item => new { item.Id, item.Name, item.AuthorName, yield = item.HarvestWeight / item.HarvestedArea / 100 })
         });
     }
 
@@ -44,6 +45,7 @@ public class StatisticsController : ControllerBase
     public async Task<IActionResult> Yield(int? year, int? cropId, int? fieldId)
     {
         var query = _context.Experiments.Include(item => item.Field)
+            .Include(item => item.User)
             .Include(item => item.Variety).ThenInclude(item => item!.Crop)
             .Where(item => item.Status == "Completed" && item.HarvestedArea > 0);
 
@@ -54,7 +56,7 @@ public class StatisticsController : ControllerBase
         var experiments = await query.ToListAsync();
         var results = experiments.Select(item => new
         {
-            item.Id, item.Name,
+            item.Id, item.Name, item.AuthorName,
             field = item.Field!.Name,
             crop = item.Variety!.Crop!.Name,
             variety = item.Variety.Name,

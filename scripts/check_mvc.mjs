@@ -10,10 +10,31 @@ const name = `Проверка MVC ${Date.now()}`;
 try {
   await page.goto(`${base}/mvc/dashboard`);
   if (!page.url().includes('/mvc/login')) throw new Error('Страница доступна без входа');
-  await page.locator('[name=username]').fill(process.env.AGRO_TEST_USER);
+  await page.locator('[name=email]').fill(process.env.AGRO_TEST_USER);
   await page.locator('[name=password]').fill(process.env.AGRO_TEST_PASSWORD);
   await page.getByRole('button', { name: 'Войти' }).click();
   await page.waitForURL('**/mvc/dashboard');
+  await page.getByRole('link', { name: 'Сотрудники' }).click();
+  await page.getByRole('link', { name: 'Добавить сотрудника' }).click();
+  await page.locator('[name=password][autocomplete=new-password]').waitFor();
+  async function checkNameFields() {
+    const fields = page.locator('.employee-form');
+    for (const name of ['LastName', 'FirstName', 'MiddleName']) {
+      const input = fields.locator(`[name="${name}"]`);
+      await input.waitFor();
+      if (await input.evaluate(node => node.required) !== (name !== 'MiddleName')) {
+        throw new Error('Проверьте обязательность поля ' + name);
+      }
+    }
+  }
+  await checkNameFields();
+  await page.locator('.back-button svg').click();
+  await page.waitForURL('**/mvc/employees');
+  if (await page.locator('.employees tbody tr').count()) {
+    await page.locator('.employees a').first().click();
+    await checkNameFields();
+    if (await page.locator('[name=password]').count()) throw new Error('В редактировании есть поле пароля');
+  }
   const csrfResponse = await page.request.post(`${base}/mvc/catalog/crop`, { form: { name: 'csrf-check' } });
   if (csrfResponse.status() !== 400) throw new Error('Запрос без защитного токена не отклонён');
   for (const route of ['fields', 'catalog', 'analytics', 'map']) {
@@ -22,8 +43,9 @@ try {
   }
   for (const viewport of [{ width: 1440, height: 900 }, { width: 1366, height: 768 }]) {
     await page.setViewportSize(viewport);
-    for (const route of ['dashboard', 'fields', 'catalog', 'analytics', 'map', 'experiments']) {
+    for (const route of ['dashboard', 'fields', 'catalog', 'analytics', 'map', 'experiments', 'employees']) {
       await page.goto(`${base}/mvc/${route}`);
+      if (/[\u00b7\u2014\u2190\u2192]/.test(await page.locator('body').innerText())) throw new Error('Старые разделители на странице ' + route);
       const overflow = await page.evaluate(() => document.body.scrollWidth > document.documentElement.clientWidth);
       if (overflow) throw new Error(`${viewport.width}: горизонтальная прокрутка на странице ${route}`);
     }
@@ -86,6 +108,8 @@ try {
   await page.locator('[name=sowingArea]').fill('0.01');
   await page.getByRole('button', { name: 'Сохранить' }).click();
   await page.waitForURL(/\/mvc\/experiments\/\d+$/);
+  const author = await page.locator('.session strong').textContent();
+  if (!(await page.locator('main').innerText()).includes('Автор опыта: ' + author)) throw new Error('Не отображается автор');
   await page.getByRole('button', { name: 'Начать опыт' }).click();
   await page.getByText('Добавить наблюдение', { exact: true }).click();
   const observation = page.locator('form[action$="/observations/save"]').first();
@@ -115,10 +139,10 @@ try {
   await page.locator('form[action="/mvc/logout"] button').click();
   await page.waitForURL('**/mvc/login');
   if (errors.length) throw new Error(`Ошибки JavaScript: ${errors.join('; ')}`);
-  console.log('MVC: вход, страницы, культура, карта, опыт, наблюдение, урожайность и выход — успешно.');
+  console.log('MVC: вход, страницы, культура, карта, опыт, наблюдение, урожайность и выход - успешно.');
 } finally {
   try {
-    const login = await page.request.post(`${base}/api/auth/login`, { data: { username: process.env.AGRO_TEST_USER, password: process.env.AGRO_TEST_PASSWORD } });
+    const login = await page.request.post(`${base}/api/auth/login`, { data: { email: process.env.AGRO_TEST_USER, password: process.env.AGRO_TEST_PASSWORD } });
     const { token } = await login.json();
     const headers = { Authorization: `Bearer ${token}` };
     for (const [type, matches] of [['experiments', item => item.name === name], ['fields', item => item.name === name || item.name === `${name} изменено`], ['crops', item => item.name === name]]) {

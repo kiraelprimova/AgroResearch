@@ -5,7 +5,7 @@ import urllib.request
 from datetime import date
 
 base = os.environ.get("AGRO_API", "http://localhost:5000/api")
-username = os.environ["AGRO_TEST_USER"]
+email = os.environ["AGRO_TEST_USER"]
 password = os.environ["AGRO_TEST_PASSWORD"]
 
 
@@ -18,7 +18,7 @@ def request(path, token=None, body=None):
         return json.load(response)
 
 
-token = request("/auth/login", body={"username": username, "password": password})["token"]
+token = request("/auth/login", body={"email": email, "password": password})["token"]
 request("/auth/me", token)
 crops = request("/crops", token)
 varieties = request("/varieties", token)

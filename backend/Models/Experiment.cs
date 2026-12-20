@@ -23,5 +23,6 @@ public class Experiment
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public Field? Field { get; set; }
     public Variety? Variety { get; set; }
+    public string? AuthorName => User?.FullName;
     [JsonIgnore] public User? User { get; set; }
 }

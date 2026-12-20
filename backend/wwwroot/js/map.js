@@ -37,9 +37,9 @@ function showField(field, layer) {
     if (!form.hidden || !message.hidden) return;
     selected = field;
     document.getElementById('selected-name').textContent = field.name;
-    document.getElementById('selected-info').textContent = `${field.location} · ${Number(field.area).toFixed(2)} га · ${field.soilType || 'Тип почвы не указан'}`;
+    document.getElementById('selected-info').textContent = `${field.location}, ${Number(field.area).toFixed(2)} га. ${field.soilType || 'Тип почвы не указан'}`;
     document.getElementById('selected-description').textContent = field.description;
-    document.getElementById('field-details').href = `/mvc/fields/${encodeURIComponent(field.id)}`;
+    document.getElementById('field-details').href = `/mvc/fields/${encodeURIComponent(field.id)}?returnUrl=${encodeURIComponent("/mvc/map?field=" + field.id)}`;
     selectedPanel.hidden = false;
     map.fitBounds(layer.getBounds(), { padding: [40, 40], maxZoom: 16 });
 }

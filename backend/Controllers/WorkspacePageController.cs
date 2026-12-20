@@ -28,6 +28,7 @@ public class WorkspacePageController : Controller
         var fields = await _context.Fields.ToListAsync();
         var experiments = await _context.Experiments
             .Include(item => item.Field)
+            .Include(item => item.User)
             .Include(item => item.Variety).ThenInclude(item => item!.Crop)
             .OrderByDescending(item => item.CreatedAt)
             .ToListAsync();
@@ -83,6 +84,7 @@ public class WorkspacePageController : Controller
         if (field == null) return NotFound();
         ViewBag.ReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : "/mvc/fields";
         ViewBag.Experiments = await _context.Experiments.Where(item => item.FieldId == id)
+            .Include(item => item.User)
             .Include(item => item.Variety).ThenInclude(item => item!.Crop)
             .OrderByDescending(item => item.CreatedAt).ToListAsync();
         return View(field);
@@ -167,6 +169,7 @@ public class WorkspacePageController : Controller
     {
         var allExperiments = await _context.Experiments
             .Include(item => item.Field)
+            .Include(item => item.User)
             .Include(item => item.Variety).ThenInclude(item => item!.Crop)
             .Where(item => item.Status == "Completed" && item.HarvestedArea > 0 && item.HarvestWeight != null)
             .ToListAsync();

@@ -6,14 +6,11 @@ import pathlib
 import subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SOURCES = json.loads((ROOT / 'scripts/variety_sources.json').read_text(encoding='utf-8'))
+DATA = json.loads((ROOT / 'backend/Data/sample-data.json').read_text(encoding='utf-8'))
 FIELDS = ['Северное', 'Берёзовое', 'Луговое', 'Заречное', 'Восточное', 'Степное',
           'Рябиновое', 'Долинное', 'Южное', 'Полевое', 'Приозёрное', 'Западное']
 CROPS = ['Горох', 'Пшеница', 'Рожь', 'Ячмень', 'Овёс', 'Гречиха']
-DESCRIPTIONS = ['Зернобобовая культура.', 'Зерновая культура, в подборке представлены яровые сорта.',
-                'Зерновая культура, в подборке представлены озимые сорта.',
-                'Зерновая культура, в подборке представлены яровые сорта.',
-                'Зерновая культура, в подборке представлены яровые сорта.', 'Крупяная культура.']
+DESCRIPTIONS = [DATA['Crops'][crop]['Description'] for crop in CROPS]
 
 def run(command, data=None):
     result = subprocess.run(['docker', 'compose', 'exec', '-T', 'mysql', 'sh', '-c', command],
@@ -67,15 +64,11 @@ for (id_, name), description in zip(crop_rows, DESCRIPTIONS):
     statements.append(f'UPDATE Crops SET Description={literal(description)} WHERE Id={int(id_)}')
 positions = {name: 0 for name in CROPS}
 for id_, crop, _ in variety_rows:
-    source = SOURCES[crop]
-    name = source['names'][positions[crop]]
+    name, description = list(DATA['Crops'][crop]['Varieties'].items())[positions[crop]]
     positions[crop] += 1
-    description = 'Название сорта по открытому источнику: ' + source['source']
-    if source.get('additional_source'):
-        description += ' ; ' + source['additional_source']
     statements.append(f'UPDATE Varieties SET Name={literal(name)}, Description={literal(description)} WHERE Id={int(id_)}')
 for (id_, _, _), name in zip(field_rows, FIELDS):
-    statements.append(f'UPDATE Fields SET Name={literal(name)}, Location={literal("Республика Башкортостан, Чишминский район")}, Description={literal("Участок используется для размещения полевых опытов и наблюдения за посевами.")} WHERE Id={int(id_)}')
+    statements.append(f'UPDATE Fields SET Name={literal(name)}, Location={literal("Республика Башкортостан, Чишминский район")}, Description={literal(DATA["Fields"][name])} WHERE Id={int(id_)}')
 features = json.loads((ROOT / 'backend/wwwroot/data/farmland.geojson').read_text(encoding='utf-8'))['features']
 if len(features) != len(field_rows):
     raise SystemExit('Неверное количество контуров полей.')
@@ -87,13 +80,15 @@ for (id_, _, _), feature in zip(field_rows, features):
     if field_area < max_area: raise SystemExit('Площадь нового контура меньше связанного опыта.')
     geometry = json.dumps(feature['geometry'], separators=(',', ':'))
     statements.append(f'UPDATE Fields SET Geometry={literal(geometry)}, Area={field_area:.4f} WHERE Id={int(id_)}')
-statements.append(f'''UPDATE Experiments e JOIN Fields f ON f.Id=e.FieldId JOIN Varieties v ON v.Id=e.VarietyId JOIN Crops c ON c.Id=v.CropId
-    SET e.Name=CONCAT(c.Name, ' · ', v.Name, ' · ', f.Name, ' · ', YEAR(e.SowingDate)),
-        e.Purpose={literal('Оценка развития посевов и урожайности сорта в полевых условиях.')},
-        e.Description={literal('Сравнение развития растений и показателей урожайности в течение сезона.')},
-        e.Conclusion=IF(e.Status='Completed', {literal('Урожайность определена по массе собранного урожая и площади уборки.')}, NULL),
-        e.SowingDate=IF(c.Name={literal('Рожь')}, DATE_SUB(DATE_ADD(e.SowingDate, INTERVAL 4 MONTH), INTERVAL 1 YEAR), e.SowingDate)''')
-statements.append('UPDATE Observations SET Notes=' + literal('Осмотр посевов и оценка состояния растений.'))
+for (id_, _, _), (name, info) in zip(experiment_rows, DATA['Experiments'].items(), strict=True):
+    conclusion = literal(info['Conclusion']) if info['Conclusion'] else 'NULL'
+    statements.append(f"""UPDATE Experiments SET Name={literal(name)}, Purpose={literal(info['Purpose'])},
+        Description={literal(info['Description'])}, Conclusion={conclusion},
+        SowingDate=IF({int(name.startswith('Рожь, '))}, DATE_SUB(DATE_ADD(SowingDate, INTERVAL 4 MONTH), INTERVAL 1 YEAR), SowingDate)
+        WHERE Id={int(id_)}""")
+    ids = query(f'SELECT Id FROM Observations WHERE ExperimentId={int(id_)} ORDER BY ObservationDate, Id;')
+    for obs_id, note in zip(ids, info['Notes'], strict=True):
+        statements.append(f'UPDATE Observations SET Notes={literal(note)} WHERE Id={int(obs_id)}')
 statements.append('COMMIT')
 run(MYSQL, ('SET NAMES utf8mb4;\n' + ';\n'.join(statements) + ';\n').encode('utf-8'))
 print(f'Обновлены 12 полей, 6 культур, 19 сортов, 32 опыта и 112 наблюдений. Копия: {backup}')

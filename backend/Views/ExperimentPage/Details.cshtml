@@ -12,15 +12,22 @@
     decimal Y(decimal value, decimal maximum) => 180 - 155 * value / Math.Max(maximum, 1);
     string Point(int index, decimal value, decimal maximum) => $"{X(index).ToString("0.##", invariant)},{Y(value, maximum).ToString("0.##", invariant)}";
 }
-<header><div><a href="@ViewBag.ReturnUrl">← Опыты</a><h1>@Model.Name</h1><p class="muted">@(Model.Status == "Planned" ? "Запланирован" : Model.Status == "InProgress" ? "В процессе" : "Завершён")</p></div>
+<partial name="_Back" />
+<header><div><h1>@Model.Name</h1><p class="muted">@(Model.Status == "Planned" ? "Запланирован" : Model.Status == "InProgress" ? "В процессе" : "Завершён")</p></div>
 <div class="actions">
     @if (Model.Status != "Completed") { <a class="button secondary" href="/mvc/experiments/@Model.Id/edit">Редактировать</a> }
     @if (Model.Status == "Planned") { <form method="post" action="/mvc/experiments/@Model.Id/start">@Html.AntiForgeryToken()<button>Начать опыт</button></form> }
     <form method="post" action="/mvc/experiments/@Model.Id/delete" data-confirm="Удалить опыт и все наблюдения?">@Html.AntiForgeryToken()<button class="secondary">Удалить</button></form>
 </div></header>
 @if (TempData["Error"] != null) { <p class="error">@TempData["Error"]</p> }
-<section><h2>Сведения</h2><p>@Model.Purpose</p><p><a href="/mvc/map?field=@Model.FieldId">@Model.Field?.Name на карте ↗</a> · @Model.Variety?.Crop?.Name · @Model.Variety?.Name</p><p>Посев: @Model.SowingDate.ToString("dd.MM.yyyy") · Площадь: @Model.SowingArea.ToString("F2") га</p>
-@if (Model.Status == "Completed" && Model.HarvestedArea > 0) { <p>Урожайность: @((Model.HarvestWeight / Model.HarvestedArea / 100)?.ToString("F2")) ц/га · @Model.Conclusion</p> }
+<section>
+    <h2>Сведения</h2>
+    <p>Автор опыта: <strong>@Model.AuthorName</strong></p>
+    <p>@Model.Purpose</p>
+    @if (!string.IsNullOrWhiteSpace(Model.Description)) { <p>@Model.Description</p> }
+    <p>Поле: <a href="/mvc/map?field=@Model.FieldId">@Model.Field?.Name</a>. Культура и сорт: @Model.Variety?.Crop?.Name, @Model.Variety?.Name.</p>
+    <p>Посев: @Model.SowingDate.ToString("dd.MM.yyyy"). Площадь: @Model.SowingArea.ToString("F2") га</p>
+@if (Model.Status == "Completed" && Model.HarvestedArea > 0) { <p>Урожайность: @((Model.HarvestWeight / Model.HarvestedArea / 100)?.ToString("F2")) ц/га.</p><p>@Model.Conclusion</p> }
 </section>
 @if (Model.Status == "InProgress")
 {
@@ -29,7 +36,7 @@
     <label>Дата завершения<input type="date" name="endDate" required /></label>
     <label>Площадь сбора, га<input type="number" name="harvestedArea" min="0.0001" step="0.0001" max="@Model.SowingArea.ToString(invariant)" required /></label>
     <label>Масса урожая, кг<input type="number" name="harvestWeight" min="0" step="0.01" required /></label>
-    <p>Предварительная урожайность: <span id="yield-preview">—</span> ц/га</p>
+    <p>Предварительная урожайность: <span id="yield-preview">-</span> ц/га</p>
     <label>Вывод<textarea name="conclusion"></textarea></label><div class="actions"><button>Завершить</button></div>
 </form></details></section>
 }
@@ -45,10 +52,10 @@
         <label>Комментарий<textarea name="notes"></textarea></label><div class="actions"><button>Сохранить</button></div>
     </form></details>
 }
-<div class="table-wrap"><table><thead><tr><th>Дата</th><th>Высота, см</th><th>Влажность, %</th><th>Состояние</th><th>Комментарий</th></tr></thead><tbody>
+<div class="table-wrap"><table class="observation-table"><thead><tr><th>Дата</th><th>Высота, см</th><th>Влажность, %</th><th>Состояние</th><th>Комментарий</th></tr></thead><tbody>
 @foreach (var observation in observations)
 {
-    <tr><td>@observation.ObservationDate.ToString("dd.MM.yyyy")</td><td>@observation.PlantHeight</td><td>@observation.SoilMoisture</td><td>@observation.PlantCondition</td><td>@observation.Notes</td></tr>
+    <tr><td>@observation.ObservationDate.ToString("dd.MM.yyyy")</td><td>@observation.PlantHeight.ToString("0.##")</td><td>@observation.SoilMoisture.ToString("0.##")</td><td>@observation.PlantCondition</td><td>@observation.Notes</td></tr>
 }
 </tbody></table></div>
 @if (observations.Count == 0) { <p class="muted">Наблюдений пока нет.</p> }

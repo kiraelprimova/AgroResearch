@@ -6,7 +6,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Вход — AgroResearch</title>
+    <title>Вход - AgroResearch</title>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
@@ -17,7 +17,7 @@
         <div class="brand">AgroResearch</div>
         <h1>Вход в систему</h1>
         <p class="muted">Учёт опытных посевов</p>
-        <label>Логин<input name="username" required autocomplete="username" /></label>
+        <label>Электронная почта<input type="email" name="email" maxlength="254" value="@ViewBag.Email" required autocomplete="username" /></label>
         <label>Пароль<input name="password" type="password" required autocomplete="current-password" /></label>
         <label class="check"><input type="checkbox" id="show-password" /> Показать пароль</label>
         @if (ViewBag.Error != null) { <p class="error" role="alert">@ViewBag.Error</p> }
